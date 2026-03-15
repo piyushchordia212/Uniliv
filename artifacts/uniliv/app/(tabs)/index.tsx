@@ -13,6 +13,7 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import Animated, { FadeInDown, useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated";
+import { router, useLocalSearchParams } from "expo-router";
 
 import Colors from "@/constants/colors";
 import { PropertyCard } from "@/components/PropertyCard";
@@ -50,13 +51,20 @@ const FEATURED_CITIES = [
 
 export default function ExploreScreen() {
   const insets = useSafeAreaInsets();
+  const params = useLocalSearchParams<{ city?: string }>();
   const [filters, setFilters] = useState<FilterState>({
-    city: "",
+    city: params.city || "",
     type: "all",
     gender: "all",
     maxPrice: 20000,
   });
   const [seeded, setSeeded] = useState(false);
+
+  useEffect(() => {
+    if (params.city) {
+      setFilters(prev => ({ ...prev, city: params.city as string }));
+    }
+  }, [params.city]);
   const [showFiltersModal, setShowFiltersModal] = useState(false);
   const scrollY = useSharedValue(0);
 
@@ -134,7 +142,7 @@ export default function ExploreScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Popular cities</Text>
-            <Pressable>
+            <Pressable onPress={() => router.push("/cities")}>
               <Text style={styles.seeAll}>See all</Text>
             </Pressable>
           </View>

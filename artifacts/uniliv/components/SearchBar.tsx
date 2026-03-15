@@ -24,10 +24,9 @@ export function SearchBar({ city, locality }: SearchBarProps) {
         <Feather name="search" size={18} color={Colors.primary} />
       </View>
       <View style={styles.textContainer}>
-        <Text style={styles.mainText}>
-          {city || locality ? `${locality || ""} ${city || ""}`.trim() : "Search in natural language..."}
+        <Text style={styles.placeholderText}>
+          {city || locality ? `${locality || ""} ${city || ""}`.trim() : "PG near IIT Delhi..."}
         </Text>
-        <Text style={styles.subText}>e.g. "PG near IIT Delhi under ₹10K"</Text>
       </View>
       <View style={styles.aiBadge}>
         <Ionicons name="sparkles" size={12} color={Colors.primary} />
@@ -48,7 +47,7 @@ const styles = StyleSheet.create({
     padding: 12,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 10,
     elevation: 4,
     borderWidth: 1.5,
@@ -69,15 +68,9 @@ const styles = StyleSheet.create({
   },
   textContainer: {
     flex: 1,
-    gap: 2,
   },
-  mainText: {
+  placeholderText: {
     fontSize: 14,
-    fontFamily: "Inter_500Medium",
-    color: Colors.textSecondary,
-  },
-  subText: {
-    fontSize: 11,
     fontFamily: "Inter_400Regular",
     color: Colors.textTertiary,
   },

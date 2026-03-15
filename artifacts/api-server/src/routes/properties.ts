@@ -5,6 +5,37 @@ import { eq, and, gte, lte, like, or } from "drizzle-orm";
 
 const router: IRouter = Router();
 
+function mapProperty(p: typeof propertiesTable.$inferSelect) {
+  return {
+    id: p.id,
+    name: p.name,
+    type: p.type,
+    city: p.city,
+    locality: p.locality,
+    address: p.address,
+    price: Number(p.price),
+    originalPrice: p.originalPrice ? Number(p.originalPrice) : undefined,
+    gender: p.gender,
+    rating: Number(p.rating),
+    reviewCount: p.reviewCount,
+    images: p.images as string[],
+    amenities: p.amenities as string[],
+    verified: p.verified,
+    distanceFromCollege: p.distanceFromCollege,
+    availableRooms: p.availableRooms,
+    description: p.description,
+    rules: p.rules as string[] | undefined,
+    curfewTime: p.curfewTime,
+    roomTypes: p.roomTypes,
+    nearbyColleges: p.nearbyColleges as string[] | undefined,
+    safetyFeatures: p.safetyFeatures as string[] | undefined,
+    ownerName: p.ownerName,
+    ownerPhone: p.ownerPhone,
+    has360View: (p as any).has360View ?? false,
+    panoramaUrl: (p as any).panoramaUrl ?? null,
+  };
+}
+
 router.get("/", async (req, res) => {
   try {
     const { city, locality, type, gender, minPrice, maxPrice } = req.query;
@@ -38,72 +69,36 @@ router.get("/", async (req, res) => {
       ? await db.select().from(propertiesTable).where(and(...conditions))
       : await db.select().from(propertiesTable);
 
-    const mapped = properties.map(p => ({
-      id: p.id,
-      name: p.name,
-      type: p.type,
-      city: p.city,
-      locality: p.locality,
-      address: p.address,
-      price: Number(p.price),
-      originalPrice: p.originalPrice ? Number(p.originalPrice) : undefined,
-      gender: p.gender,
-      rating: Number(p.rating),
-      reviewCount: p.reviewCount,
-      images: p.images as string[],
-      amenities: p.amenities as string[],
-      verified: p.verified,
-      distanceFromCollege: p.distanceFromCollege,
-      availableRooms: p.availableRooms,
-      matchScore: Math.floor(Math.random() * 15) + 85,
-    }));
-
-    res.json(mapped);
+    res.json(properties.map(mapProperty));
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Internal server error" });
+    res.status(500).json({ error: "Failed to fetch properties" });
   }
 });
 
 router.get("/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const [property] = await db.select().from(propertiesTable).where(eq(propertiesTable.id, id));
-
-    if (!property) {
-      res.status(404).json({ message: "Property not found" });
+    const result = await db.select().from(propertiesTable).where(eq(propertiesTable.id, id));
+    if (result.length === 0) {
+      res.status(404).json({ error: "Property not found" });
       return;
     }
-
-    res.json({
-      id: property.id,
-      name: property.name,
-      type: property.type,
-      city: property.city,
-      locality: property.locality,
-      address: property.address,
-      price: Number(property.price),
-      originalPrice: property.originalPrice ? Number(property.originalPrice) : undefined,
-      gender: property.gender,
-      rating: Number(property.rating),
-      reviewCount: property.reviewCount,
-      images: property.images as string[],
-      amenities: property.amenities as string[],
-      verified: property.verified,
-      distanceFromCollege: property.distanceFromCollege,
-      availableRooms: property.availableRooms,
-      description: property.description,
-      rules: property.rules as string[],
-      curfewTime: property.curfewTime,
-      roomTypes: property.roomTypes,
-      nearbyColleges: property.nearbyColleges as string[],
-      safetyFeatures: property.safetyFeatures as string[],
-      ownerName: property.ownerName,
-      ownerPhone: property.ownerPhone,
-    });
+    res.json(mapProperty(result[0]));
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "Internal server error" });
+    res.status(500).json({ error: "Failed to fetch property" });
+  }
+});
+
+router.post("/", async (req, res) => {
+  try {
+    const property = req.body;
+    await db.insert(propertiesTable).values(property);
+    res.status(201).json(property);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to create property" });
   }
 });
 

@@ -15,6 +15,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeInDown, FadeIn } from "react-native-reanimated";
+import WebView from "react-native-webview";
 
 import Colors from "@/constants/colors";
 import { apiFetch, DEMO_USER_ID } from "@/constants/api";
@@ -55,7 +56,14 @@ interface PropertyDetail {
   safetyFeatures?: string[];
   ownerName?: string;
   ownerPhone?: string;
+  has360View?: boolean;
+  panoramaUrl?: string;
 }
+
+const PROPERTIES_WITH_360: Record<string, string> = {
+  prop_001: "https://pannellum.org/images/alma.jpg",
+  prop_003: "https://pannellum.org/images/alma.jpg",
+};
 
 const AMENITY_ICONS: Record<string, string> = {
   WiFi: "wifi",
@@ -84,6 +92,7 @@ export default function PropertyDetailScreen() {
   const [moveInDate, setMoveInDate] = useState("");
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [isBooking, setIsBooking] = useState(false);
+  const [show360, setShow360] = useState(false);
 
   const { data: property, isLoading } = useQuery<PropertyDetail>({
     queryKey: ["property", id],
@@ -192,6 +201,17 @@ export default function PropertyDetailScreen() {
               <Text style={styles.imageBadgeText}>{currentImageIndex + 1}/{property.images.length}</Text>
             </View>
           </View>
+
+          {/* 360° View button — available for select properties */}
+          {PROPERTIES_WITH_360[property.id] && (
+            <Pressable
+              style={styles.view360Btn}
+              onPress={() => setShow360(true)}
+            >
+              <Ionicons name="globe-outline" size={14} color="#FFFFFF" />
+              <Text style={styles.view360Text}>360° View</Text>
+            </Pressable>
+          )}
         </View>
 
         {/* Property Info */}
@@ -449,6 +469,67 @@ export default function PropertyDetailScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* 360° View Modal */}
+      <Modal visible={show360} animationType="slide" presentationStyle="fullScreen">
+        <View style={styles.view360Container}>
+          <View style={[styles.view360Header, { paddingTop: topPadding + 8 }]}>
+            <Pressable style={styles.view360CloseBtn} onPress={() => setShow360(false)}>
+              <Feather name="x" size={22} color="#FFFFFF" />
+            </Pressable>
+            <Text style={styles.view360Title}>360° Virtual Tour</Text>
+            <View style={styles.view360SubRow}>
+              <Ionicons name="globe-outline" size={14} color="rgba(255,255,255,0.7)" />
+              <Text style={styles.view360Subtitle}>{property.name}</Text>
+            </View>
+          </View>
+          <WebView
+            style={styles.view360Web}
+            source={{
+              html: `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body { width:100%; height:100%; background:#000; overflow:hidden; }
+    #panorama { width:100vw; height:100vh; }
+  </style>
+</head>
+<body>
+  <div id="panorama"></div>
+  <script>
+    pannellum.viewer('panorama', {
+      type: 'equirectangular',
+      panorama: '${PROPERTIES_WITH_360[property.id] || "https://pannellum.org/images/alma.jpg"}',
+      autoLoad: true,
+      autoRotate: -2,
+      compass: false,
+      showControls: true,
+      showFullscreenCtrl: false,
+      showZoomCtrl: true,
+      hfov: 110,
+      minHfov: 50,
+      maxHfov: 120,
+      pitch: 0,
+      yaw: 0,
+    });
+  </script>
+</body>
+</html>`,
+            }}
+            javaScriptEnabled
+            domStorageEnabled
+            originWhitelist={["*"]}
+            allowsInlineMediaPlayback
+          />
+          <View style={[styles.view360Footer, { paddingBottom: bottomPadding + 16 }]}>
+            <Text style={styles.view360FooterText}>Drag to explore · Pinch to zoom</Text>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -619,4 +700,48 @@ const styles = StyleSheet.create({
   confirmBtnText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
   cancelBtn: { alignItems: "center", paddingVertical: 12 },
   cancelBtnText: { fontSize: 15, fontFamily: "Inter_500Medium", color: Colors.textSecondary },
+
+  view360Btn: {
+    position: "absolute",
+    bottom: 48,
+    left: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(0,0,0,0.65)",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.3)",
+  },
+  view360Text: { color: "#FFFFFF", fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  view360Container: { flex: 1, backgroundColor: "#000" },
+  view360Header: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: "rgba(0,0,0,0.85)",
+    flexDirection: "column",
+    gap: 2,
+  },
+  view360CloseBtn: {
+    alignSelf: "flex-end",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  view360Title: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#FFFFFF" },
+  view360SubRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  view360Subtitle: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)" },
+  view360Web: { flex: 1 },
+  view360Footer: {
+    backgroundColor: "rgba(0,0,0,0.85)",
+    alignItems: "center",
+    paddingTop: 10,
+  },
+  view360FooterText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.6)" },
 });
