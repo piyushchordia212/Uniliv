@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Uniliv - Student Accommodation"
+version = "1.0.0"
+id = "artifacts/uniliv"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+localPort = 19821
+name = "expo"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/uniliv run dev"
+
+[services.env]
+PORT = "19821"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/uniliv", "run", "build"]
+run = ["pnpm", "--filter", "@workspace/uniliv", "run", "serve"]

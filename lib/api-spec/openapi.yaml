@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Uniliv Student Accommodation API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: properties
+    description: Property listings
+  - name: bookings
+    description: Booking management
+  - name: payments
+    description: Payment operations
+  - name: users
+    description: User profile
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,215 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /properties:
+    get:
+      operationId: getProperties
+      tags: [properties]
+      summary: Search and list properties
+      parameters:
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: locality
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [pg, hostel, all]
+        - name: gender
+          in: query
+          schema:
+            type: string
+            enum: [male, female, co-ed, all]
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+        - name: amenities
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of properties
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Property"
+
+  /properties/{id}:
+    get:
+      operationId: getProperty
+      tags: [properties]
+      summary: Get property details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Property details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PropertyDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /bookings:
+    get:
+      operationId: getBookings
+      tags: [bookings]
+      summary: Get user bookings
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingInput"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get booking details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /payments:
+    get:
+      operationId: getPayments
+      tags: [payments]
+      summary: Get payment history
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+    post:
+      operationId: createPayment
+      tags: [payments]
+      summary: Make a payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePaymentInput"
+      responses:
+        "201":
+          description: Payment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    put:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserInput"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +249,324 @@ components:
       required:
         - status
 
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    Property:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum: [pg, hostel]
+        city:
+          type: string
+        locality:
+          type: string
+        address:
+          type: string
+        price:
+          type: number
+        originalPrice:
+          type: number
+        gender:
+          type: string
+          enum: [male, female, co-ed]
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+        images:
+          type: array
+          items:
+            type: string
+        amenities:
+          type: array
+          items:
+            type: string
+        verified:
+          type: boolean
+        distanceFromCollege:
+          type: string
+        availableRooms:
+          type: integer
+        matchScore:
+          type: integer
+      required:
+        - id
+        - name
+        - type
+        - city
+        - locality
+        - address
+        - price
+        - gender
+        - rating
+        - reviewCount
+        - images
+        - amenities
+        - verified
+        - availableRooms
+
+    PropertyDetail:
+      allOf:
+        - $ref: "#/components/schemas/Property"
+        - type: object
+          properties:
+            description:
+              type: string
+            rules:
+              type: array
+              items:
+                type: string
+            curfewTime:
+              type: string
+            roomTypes:
+              type: array
+              items:
+                $ref: "#/components/schemas/RoomType"
+            nearbyColleges:
+              type: array
+              items:
+                type: string
+            safetyFeatures:
+              type: array
+              items:
+                type: string
+            floorPlanUrl:
+              type: string
+            ownerId:
+              type: string
+            ownerName:
+              type: string
+            ownerPhone:
+              type: string
+
+    RoomType:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        price:
+          type: number
+        available:
+          type: integer
+        amenities:
+          type: array
+          items:
+            type: string
+        size:
+          type: string
+      required:
+        - id
+        - type
+        - price
+        - available
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        propertyId:
+          type: string
+        propertyName:
+          type: string
+        propertyAddress:
+          type: string
+        propertyImage:
+          type: string
+        roomType:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, active, completed, cancelled]
+        moveInDate:
+          type: string
+        moveOutDate:
+          type: string
+        monthlyRent:
+          type: number
+        securityDeposit:
+          type: number
+        agreementUrl:
+          type: string
+        kycStatus:
+          type: string
+          enum: [pending, submitted, verified, rejected]
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - propertyId
+        - propertyName
+        - roomType
+        - status
+        - moveInDate
+        - monthlyRent
+        - securityDeposit
+        - kycStatus
+        - createdAt
+
+    CreateBookingInput:
+      type: object
+      properties:
+        userId:
+          type: string
+        propertyId:
+          type: string
+        roomTypeId:
+          type: string
+        moveInDate:
+          type: string
+        moveOutDate:
+          type: string
+      required:
+        - userId
+        - propertyId
+        - roomTypeId
+        - moveInDate
+
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        bookingId:
+          type: string
+        propertyName:
+          type: string
+        type:
+          type: string
+          enum: [rent, deposit, refund, cashback]
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        method:
+          type: string
+          enum: [upi, card, netbanking, wallet]
+        description:
+          type: string
+        dueDate:
+          type: string
+        paidAt:
+          type: string
+        receiptUrl:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - bookingId
+        - type
+        - amount
+        - status
+        - createdAt
+
+    CreatePaymentInput:
+      type: object
+      properties:
+        userId:
+          type: string
+        bookingId:
+          type: string
+        amount:
+          type: number
+        method:
+          type: string
+          enum: [upi, card, netbanking, wallet]
+        type:
+          type: string
+          enum: [rent, deposit]
+      required:
+        - userId
+        - bookingId
+        - amount
+        - method
+        - type
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        college:
+          type: string
+        city:
+          type: string
+        profileImage:
+          type: string
+        kycVerified:
+          type: boolean
+        referralCode:
+          type: string
+        walletBalance:
+          type: number
+        preferences:
+          $ref: "#/components/schemas/UserPreferences"
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - kycVerified
+        - referralCode
+        - walletBalance
+        - createdAt
+
+    UserPreferences:
+      type: object
+      properties:
+        accommodationType:
+          type: string
+          enum: [pg, hostel, any]
+        genderPreference:
+          type: string
+          enum: [male, female, co-ed]
+        budgetMin:
+          type: number
+        budgetMax:
+          type: number
+        preferredAmenities:
+          type: array
+          items:
+            type: string
+
+    UpdateUserInput:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        college:
+          type: string
+        city:
+          type: string
+        preferences:
+          $ref: "#/components/schemas/UserPreferences"
