@@ -5,7 +5,7 @@ import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { Feather } from "@expo/vector-icons";
 import { SymbolView } from "expo-symbols";
 import React from "react";
-import { Platform, StyleSheet, View, useColorScheme } from "react-native";
+import { Platform, StyleSheet, View, Image, useColorScheme } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Colors from "@/constants/colors";
@@ -81,16 +81,13 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Explore",
-          tabBarIcon: ({ color, focused }) =>
-            isIOS ? (
-              <SymbolView
-                name={focused ? "house.fill" : "house"}
-                tintColor={color}
-                size={24}
-              />
-            ) : (
-              <Feather name="home" size={22} color={color} />
-            ),
+          tabBarIcon: ({ focused }) => (
+            <Image
+              source={require("../../assets/images/logo.png")}
+              style={{ width: 26, height: 26, opacity: focused ? 1 : 0.4 }}
+              resizeMode="contain"
+            />
+          ),
         }}
       />
       <Tabs.Screen

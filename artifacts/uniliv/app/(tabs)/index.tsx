@@ -112,8 +112,8 @@ export default function ExploreScreen() {
       <View style={[styles.header, { paddingTop: topPadding + 12 }]}>
         <View style={styles.headerTop}>
           <View>
-            <Text style={styles.headerGreeting}>Find your</Text>
-            <Text style={styles.headerTitle}>perfect stay</Text>
+            <Text style={styles.headerGreeting}>Find your perfect stay with</Text>
+            <Text style={styles.headerTitle}>UNILIV</Text>
           </View>
           <View style={styles.headerActions}>
             <Pressable style={styles.headerBtn}>
@@ -357,15 +357,15 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   headerGreeting: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Inter_400Regular",
     color: Colors.textSecondary,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 26,
     fontFamily: "Inter_700Bold",
-    color: Colors.text,
-    lineHeight: 30,
+    color: Colors.primary,
+    lineHeight: 32,
   },
   headerActions: {
     flexDirection: "row",
