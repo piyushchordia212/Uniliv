@@ -118,6 +118,8 @@ export default function ProfileScreen() {
   const [showEditCollege, setShowEditCollege] = useState(false);
   const [showEditBudget, setShowEditBudget] = useState(false);
   const [showKYC, setShowKYC] = useState(false);
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editCollege, setEditCollege] = useState("");
@@ -144,21 +146,13 @@ export default function ProfileScreen() {
   };
 
   const handleSignOut = () => {
-    Alert.alert(
-      "Sign out",
-      "Are you sure you want to sign out of Uniliv?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Sign out",
-          style: "destructive",
-          onPress: () => {
-            queryClient.clear();
-            Alert.alert("Signed out", "You have been signed out successfully. See you soon!");
-          },
-        },
-      ]
-    );
+    setShowSignOutModal(true);
+  };
+
+  const confirmSignOut = () => {
+    setShowSignOutModal(false);
+    queryClient.clear();
+    setSignedOut(true);
   };
 
   const handleKYC = () => {
@@ -298,11 +292,7 @@ export default function ProfileScreen() {
               icon="home"
               label="Accommodation type"
               value={user?.preferences?.accommodationType === "hostel" ? "Hostel" : "PG"}
-              onPress={() => Alert.alert("Accommodation type", "Select your preference:", [
-                { text: "PG", onPress: () => {} },
-                { text: "Hostel", onPress: () => {} },
-                { text: "Cancel", style: "cancel" }
-              ])}
+              onPress={() => Alert.alert("Accommodation type", "You can set your preferred accommodation type (PG or Hostel) in your search preferences. This helps us show you more relevant results.")}
             />
             <MenuItem
               icon="dollar-sign"
@@ -402,7 +392,7 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.kycSteps}>
               {["Aadhaar Card", "College ID Card", "Passport Photo"].map((doc, i) => (
-                <Pressable key={doc} style={styles.kycDocRow} onPress={() => Alert.alert("Upload " + doc, "Please upload a clear photo of your " + doc + ". Files are encrypted and secure.", [{ text: "Choose file" }, { text: "Cancel", style: "cancel" }])}>
+                <Pressable key={doc} style={styles.kycDocRow} onPress={() => Alert.alert("Upload " + doc, "Please upload a clear photo of your " + doc + ". Files are encrypted and secure.")}>
                   <View style={styles.kycDocIcon}>
                     <Feather name="upload" size={18} color={Colors.primary} />
                   </View>
@@ -426,6 +416,50 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Sign out confirmation modal */}
+      <Modal visible={showSignOutModal} animationType="fade" transparent>
+        <View style={styles.signOutOverlay}>
+          <View style={styles.signOutCard}>
+            <View style={styles.signOutIconWrap}>
+              <Feather name="log-out" size={28} color={Colors.error} />
+            </View>
+            <Text style={styles.signOutTitle}>Sign out?</Text>
+            <Text style={styles.signOutSubtitle}>
+              You'll need to sign back in to access your bookings, payments, and profile.
+            </Text>
+            <Pressable
+              style={styles.signOutConfirmBtn}
+              onPress={confirmSignOut}
+            >
+              <Text style={styles.signOutConfirmText}>Yes, sign out</Text>
+            </Pressable>
+            <Pressable
+              style={styles.signOutCancelBtn}
+              onPress={() => setShowSignOutModal(false)}
+            >
+              <Text style={styles.signOutCancelText}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Signed-out success overlay */}
+      {signedOut && (
+        <View style={styles.signedOutScreen}>
+          <View style={styles.signedOutIcon}>
+            <Feather name="check-circle" size={48} color={Colors.success} />
+          </View>
+          <Text style={styles.signedOutTitle}>Signed out</Text>
+          <Text style={styles.signedOutSubtitle}>See you soon, {user?.name?.split(" ")[0] || "friend"}!</Text>
+          <Pressable
+            style={styles.signedOutBtn}
+            onPress={() => setSignedOut(false)}
+          >
+            <Text style={styles.signedOutBtnText}>Sign back in</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
@@ -565,4 +599,85 @@ const styles = StyleSheet.create({
   kycDocStatusText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: Colors.warning },
   kycNote: { flexDirection: "row", gap: 8, alignItems: "flex-start", backgroundColor: Colors.backgroundSecondary, padding: 12, borderRadius: 10 },
   kycNoteText: { flex: 1, fontSize: 12, fontFamily: "Inter_400Regular", color: Colors.textSecondary, lineHeight: 18 },
+
+  signOutOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32,
+  },
+  signOutCard: {
+    backgroundColor: Colors.background,
+    borderRadius: 24,
+    padding: 28,
+    width: "100%",
+    alignItems: "center",
+    gap: 12,
+    maxWidth: 340,
+  },
+  signOutIconWrap: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    backgroundColor: Colors.errorLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  signOutTitle: { fontSize: 22, fontFamily: "Inter_700Bold", color: Colors.text },
+  signOutSubtitle: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: Colors.textSecondary,
+    textAlign: "center",
+    lineHeight: 21,
+    marginBottom: 4,
+  },
+  signOutConfirmBtn: {
+    width: "100%",
+    backgroundColor: Colors.error,
+    paddingVertical: 15,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+  signOutConfirmText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
+  signOutCancelBtn: {
+    width: "100%",
+    backgroundColor: Colors.backgroundSecondary,
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+  signOutCancelText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: Colors.textSecondary },
+
+  signedOutScreen: {
+    position: "absolute",
+    top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: Colors.background,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+    padding: 32,
+    zIndex: 100,
+  },
+  signedOutIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 24,
+    backgroundColor: Colors.successLight,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  signedOutTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: Colors.text },
+  signedOutSubtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: Colors.textSecondary, textAlign: "center" },
+  signedOutBtn: {
+    marginTop: 16,
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 40,
+    paddingVertical: 15,
+    borderRadius: 16,
+  },
+  signedOutBtnText: { color: "#FFFFFF", fontSize: 16, fontFamily: "Inter_700Bold" },
 });
