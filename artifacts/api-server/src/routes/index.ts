@@ -5,6 +5,7 @@ import bookingsRouter from "./bookings";
 import paymentsRouter from "./payments";
 import usersRouter from "./users";
 import seedRouter from "./seed";
+import aiSearchRouter from "./ai-search";
 
 const router: IRouter = Router();
 
@@ -14,5 +15,6 @@ router.use("/bookings", bookingsRouter);
 router.use("/payments", paymentsRouter);
 router.use("/users", usersRouter);
 router.use("/seed", seedRouter);
+router.use("/ai-search", aiSearchRouter);
 
 export default router;

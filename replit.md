@@ -47,7 +47,7 @@ An Airbnb-inspired student accommodation app for Indian cities. Design: minimali
 - **Profile** (`app/(tabs)/profile.tsx`) — user info, referral code, settings, wallet balance
 - **Property Detail** (`app/property/[id].tsx`) — gallery, room types, amenities, booking modal
 - **Booking Detail** (`app/booking/[id].tsx`) — onboarding progress tracker, KYC actions
-- **Search** (`app/search.tsx`) — full-screen search with suggestions and quick filters
+- **Search** (`app/search.tsx`) — AI-powered natural language search with intent parsing, quick chips, and example queries
 
 ### Components
 - `PropertyCard` — card with image, amenities, price, rating
@@ -75,6 +75,14 @@ Express 5 API server. Routes:
 - `GET /api/users/:id` — user profile (auto-creates demo user)
 - `POST /api/seed/properties` — seeds 6 sample properties
 - `POST /api/seed/demo-bookings` — seeds demo bookings and payments
+- `POST /api/ai-search` — AI natural language search using GPT; parses query into structured filters, returns matching properties with intent summary
+
+## AI Integration
+
+Uses Replit OpenAI AI Integration (no API key needed, billed to Replit credits):
+- Model: `gpt-5-mini` for search query parsing
+- Parses: city, locality, type, gender, maxPrice, amenities, college
+- Returns: intent object + summary + sorted property results
 
 ## TypeScript & Composite Projects
 
