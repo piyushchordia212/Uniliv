@@ -214,7 +214,10 @@ export default function SearchScreen() {
             {result.properties.length > 0 ? (
               result.properties.map((p, i) => (
                 <Animated.View key={p.id} entering={FadeInDown.delay(i * 60)}>
-                  <PropertyCard property={p} />
+                  <PropertyCard
+                    property={p}
+                    onPress={() => router.replace({ pathname: "/property/[id]", params: { id: p.id } })}
+                  />
                 </Animated.View>
               ))
             ) : (

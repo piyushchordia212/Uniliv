@@ -19,6 +19,7 @@ import Animated, { FadeInDown } from "react-native-reanimated";
 
 import Colors from "@/constants/colors";
 import { apiFetch, DEMO_USER_ID } from "@/constants/api";
+import { useAuth } from "@/contexts/auth";
 
 interface User {
   id: string;
@@ -125,6 +126,7 @@ export default function ProfileScreen() {
   const [editCollege, setEditCollege] = useState("");
   const [editCity, setEditCity] = useState("");
   const queryClient = useQueryClient();
+  const { signOut: authSignOut } = useAuth();
 
   const topPadding = Platform.OS === "web" ? 67 : insets.top;
   const bottomPadding = Platform.OS === "web" ? 34 : insets.bottom;
@@ -152,6 +154,7 @@ export default function ProfileScreen() {
   const confirmSignOut = () => {
     setShowSignOutModal(false);
     queryClient.clear();
+    authSignOut();
     setSignedOut(true);
   };
 

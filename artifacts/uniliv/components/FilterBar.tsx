@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   Pressable,
-  ScrollView,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import Colors from "@/constants/colors";
@@ -22,75 +21,76 @@ interface FilterBarProps {
   onOpenFilters: () => void;
 }
 
-const CITIES = ["All", "Delhi", "Bangalore", "Mumbai", "Pune", "Hyderabad", "Chennai"];
+function countActiveFilters(filters: FilterState): number {
+  let count = 0;
+  if (filters.city) count++;
+  if (filters.type !== "all") count++;
+  if (filters.gender !== "all") count++;
+  if (filters.maxPrice < 20000) count++;
+  return count;
+}
+
+function filterSummaryLabel(filters: FilterState): string {
+  const parts: string[] = [];
+  if (filters.city) parts.push(filters.city);
+  if (filters.type !== "all") parts.push(filters.type.toUpperCase());
+  if (filters.gender !== "all") {
+    const g = filters.gender === "co-ed" ? "Co-ed" : filters.gender.charAt(0).toUpperCase() + filters.gender.slice(1);
+    parts.push(g);
+  }
+  if (filters.maxPrice < 20000) parts.push(`≤₹${(filters.maxPrice / 1000).toFixed(0)}K`);
+  return parts.join(" · ");
+}
 
 export function FilterBar({ filters, onFilterChange, onOpenFilters }: FilterBarProps) {
+  const activeCount = countActiveFilters(filters);
+  const hasFilters = activeCount > 0;
+
   return (
     <View style={styles.container}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scroll}
+      <Pressable
+        style={({ pressed }) => [styles.filterBtn, hasFilters && styles.filterBtnActive, pressed && styles.filterBtnPressed]}
+        onPress={onOpenFilters}
       >
-        {/* Filter button */}
-        <Pressable style={[styles.filterBtn, styles.filterBtnPrimary]} onPress={onOpenFilters}>
-          <Feather name="sliders" size={14} color="#FFFFFF" />
-          <Text style={styles.filterBtnPrimaryText}>Filters</Text>
-        </Pressable>
+        <Feather name="sliders" size={14} color={hasFilters ? Colors.primary : Colors.textSecondary} />
+        <Text style={[styles.filterBtnText, hasFilters && styles.filterBtnTextActive]}>Filters</Text>
+        {hasFilters && (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{activeCount}</Text>
+          </View>
+        )}
+      </Pressable>
 
-        {/* Type filter */}
-        {(["all", "pg", "hostel"] as const).map((type) => (
-          <Pressable
-            key={type}
-            style={[styles.chip, filters.type === type && styles.chipActive]}
-            onPress={() => onFilterChange("type", type)}
-          >
-            <Text style={[styles.chipText, filters.type === type && styles.chipTextActive]}>
-              {type === "all" ? "All Types" : type.toUpperCase()}
-            </Text>
-          </Pressable>
-        ))}
-
-        {/* Gender filter */}
-        {(["all", "male", "female", "co-ed"] as const).map((g) => (
-          <Pressable
-            key={g}
-            style={[styles.chip, filters.gender === g && styles.chipActive]}
-            onPress={() => onFilterChange("gender", g)}
-          >
-            <Text style={[styles.chipText, filters.gender === g && styles.chipTextActive]}>
-              {g === "all" ? "Any Gender" : g === "co-ed" ? "Co-ed" : g.charAt(0).toUpperCase() + g.slice(1)}
-            </Text>
-          </Pressable>
-        ))}
-
-        {/* City filter */}
-        {CITIES.slice(1).map((city) => (
-          <Pressable
-            key={city}
-            style={[styles.chip, filters.city === city && styles.chipActive]}
-            onPress={() => onFilterChange("city", filters.city === city ? "" : city)}
-          >
-            <Feather name="map-pin" size={11} color={filters.city === city ? Colors.primary : Colors.textSecondary} />
-            <Text style={[styles.chipText, filters.city === city && styles.chipTextActive]}>{city}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <View style={styles.summaryRow}>
+        {hasFilters ? (
+          <>
+            <Text style={styles.summaryText} numberOfLines={1}>{filterSummaryLabel(filters)}</Text>
+            <Pressable onPress={() => {
+              onFilterChange("city", "");
+              onFilterChange("type", "all");
+              onFilterChange("gender", "all");
+              onFilterChange("maxPrice", 20000);
+            }}>
+              <Text style={styles.clearText}>Clear all</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Text style={styles.summaryTextMuted}>Tap to filter by city, type, or budget</Text>
+        )}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.borderLight,
-  },
-  scroll: {
-    paddingHorizontal: 16,
-    gap: 8,
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
   },
   filterBtn: {
     flexDirection: "row",
@@ -99,41 +99,60 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: Colors.border,
     backgroundColor: Colors.background,
   },
-  filterBtnPrimary: {
-    backgroundColor: Colors.text,
-    borderColor: Colors.text,
-  },
-  filterBtnPrimaryText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-  },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.background,
-  },
-  chipActive: {
+  filterBtnActive: {
     borderColor: Colors.primary,
     backgroundColor: "#FFF0F2",
   },
-  chipText: {
+  filterBtnPressed: {
+    opacity: 0.75,
+  },
+  filterBtnText: {
     fontSize: 13,
-    fontFamily: "Inter_500Medium",
+    fontFamily: "Inter_600SemiBold",
     color: Colors.textSecondary,
   },
-  chipTextActive: {
+  filterBtnTextActive: {
     color: Colors.primary,
+  },
+  badge: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: {
+    fontSize: 10,
+    fontFamily: "Inter_700Bold",
+    color: "#FFFFFF",
+  },
+  summaryRow: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  summaryText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    color: Colors.text,
+  },
+  summaryTextMuted: {
+    flex: 1,
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    color: Colors.textTertiary,
+  },
+  clearText: {
+    fontSize: 13,
     fontFamily: "Inter_600SemiBold",
+    color: Colors.primary,
   },
 });

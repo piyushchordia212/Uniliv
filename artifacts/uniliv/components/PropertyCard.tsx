@@ -34,6 +34,7 @@ interface PropertyCardProps {
     matchScore?: number;
   };
   horizontal?: boolean;
+  onPress?: () => void;
 }
 
 const AMENITY_ICONS: Record<string, string> = {
@@ -46,9 +47,13 @@ const AMENITY_ICONS: Record<string, string> = {
   Parking: "truck",
 };
 
-export function PropertyCard({ property, horizontal }: PropertyCardProps) {
+export function PropertyCard({ property, horizontal, onPress }: PropertyCardProps) {
   const handlePress = () => {
-    router.push({ pathname: "/property/[id]", params: { id: property.id } });
+    if (onPress) {
+      onPress();
+    } else {
+      router.push({ pathname: "/property/[id]", params: { id: property.id } });
+    }
   };
 
   const cardStyle = horizontal

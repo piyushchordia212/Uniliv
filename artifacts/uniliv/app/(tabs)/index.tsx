@@ -8,6 +8,7 @@ import {
   Pressable,
   Image,
   Platform,
+  Modal,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -20,6 +21,7 @@ import { PropertyCard } from "@/components/PropertyCard";
 import { FilterBar, FilterState } from "@/components/FilterBar";
 import { SearchBar } from "@/components/SearchBar";
 import { apiFetch, seedData, DEMO_USER_ID } from "@/constants/api";
+import { useAuth } from "@/contexts/auth";
 
 const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
 
@@ -66,7 +68,9 @@ export default function ExploreScreen() {
     }
   }, [params.city]);
   const [showFiltersModal, setShowFiltersModal] = useState(false);
+  const [draftFilters, setDraftFilters] = useState<FilterState>(filters);
   const scrollY = useSharedValue(0);
+  const { isLoggedIn } = useAuth();
 
   const { data: properties, isLoading, refetch } = useQuery<Property[]>({
     queryKey: ["properties", filters],
@@ -116,16 +120,21 @@ export default function ExploreScreen() {
               <Feather name="bell" size={20} color={Colors.text} />
             </Pressable>
             <Pressable style={styles.headerBtn}>
-              <Image
-                source={{ uri: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=100" }}
-                style={styles.avatar}
-              />
+              {isLoggedIn ? (
+                <View style={[styles.avatar, styles.avatarInitials]}>
+                  <Text style={styles.avatarInitialsText}>A</Text>
+                </View>
+              ) : (
+                <View style={[styles.avatar, styles.avatarGuest]}>
+                  <Feather name="user" size={18} color={Colors.textTertiary} />
+                </View>
+              )}
             </Pressable>
           </View>
         </View>
 
         <SearchBar city={filters.city} />
-        <FilterBar filters={filters} onFilterChange={handleFilterChange} onOpenFilters={() => {}} />
+        <FilterBar filters={filters} onFilterChange={handleFilterChange} onOpenFilters={() => { setDraftFilters(filters); setShowFiltersModal(true); }} />
       </View>
 
       <AnimatedScrollView
@@ -228,6 +237,98 @@ export default function ExploreScreen() {
           )}
         </View>
       </AnimatedScrollView>
+
+      {/* Filters Modal */}
+      <Modal visible={showFiltersModal} animationType="slide" transparent presentationStyle="formSheet">
+        <View style={styles.filtersOverlay}>
+          <View style={styles.filtersSheet}>
+            <View style={styles.filtersHandle} />
+            <View style={styles.filtersHeader}>
+              <Text style={styles.filtersTitle}>Filters</Text>
+              <Pressable onPress={() => setShowFiltersModal(false)}>
+                <Feather name="x" size={22} color={Colors.text} />
+              </Pressable>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.filtersBody}>
+              {/* City */}
+              <Text style={styles.filterSectionLabel}>City</Text>
+              <View style={styles.filterChipGrid}>
+                {["Delhi", "Bangalore", "Mumbai", "Pune", "Hyderabad", "Chennai"].map(city => (
+                  <Pressable
+                    key={city}
+                    style={[styles.filterChip, draftFilters.city === city && styles.filterChipActive]}
+                    onPress={() => setDraftFilters(prev => ({ ...prev, city: prev.city === city ? "" : city }))}
+                  >
+                    <Feather name="map-pin" size={12} color={draftFilters.city === city ? Colors.primary : Colors.textSecondary} />
+                    <Text style={[styles.filterChipText, draftFilters.city === city && styles.filterChipTextActive]}>{city}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {/* Type */}
+              <Text style={styles.filterSectionLabel}>Type</Text>
+              <View style={styles.filterChipRow}>
+                {([["all", "All"], ["pg", "PG"], ["hostel", "Hostel"]] as const).map(([val, label]) => (
+                  <Pressable
+                    key={val}
+                    style={[styles.filterChip, styles.filterChipFlex, draftFilters.type === val && styles.filterChipActive]}
+                    onPress={() => setDraftFilters(prev => ({ ...prev, type: val }))}
+                  >
+                    <Text style={[styles.filterChipText, draftFilters.type === val && styles.filterChipTextActive]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {/* Gender */}
+              <Text style={styles.filterSectionLabel}>Gender</Text>
+              <View style={styles.filterChipRow}>
+                {([["all", "Any"], ["male", "Boys"], ["female", "Girls"], ["co-ed", "Co-ed"]] as const).map(([val, label]) => (
+                  <Pressable
+                    key={val}
+                    style={[styles.filterChip, styles.filterChipFlex, draftFilters.gender === val && styles.filterChipActive]}
+                    onPress={() => setDraftFilters(prev => ({ ...prev, gender: val }))}
+                  >
+                    <Text style={[styles.filterChipText, draftFilters.gender === val && styles.filterChipTextActive]}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              {/* Budget */}
+              <Text style={styles.filterSectionLabel}>Max budget / month</Text>
+              <View style={styles.filterChipGrid}>
+                {[5000, 7000, 10000, 12000, 15000, 20000].map(price => (
+                  <Pressable
+                    key={price}
+                    style={[styles.filterChip, draftFilters.maxPrice === price && styles.filterChipActive]}
+                    onPress={() => setDraftFilters(prev => ({ ...prev, maxPrice: price }))}
+                  >
+                    <Text style={[styles.filterChipText, draftFilters.maxPrice === price && styles.filterChipTextActive]}>
+                      {price === 20000 ? "Any" : `≤₹${(price / 1000).toFixed(0)}K`}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </ScrollView>
+
+            {/* Actions */}
+            <View style={styles.filtersActions}>
+              <Pressable
+                style={styles.filtersReset}
+                onPress={() => setDraftFilters({ city: "", type: "all", gender: "all", maxPrice: 20000 })}
+              >
+                <Text style={styles.filtersResetText}>Reset all</Text>
+              </Pressable>
+              <Pressable
+                style={styles.filtersApply}
+                onPress={() => { setFilters(draftFilters); setShowFiltersModal(false); }}
+              >
+                <Text style={styles.filtersApplyText}>Show results</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -283,6 +384,24 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
+  },
+  avatarInitials: {
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarInitialsText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontFamily: "Inter_700Bold",
+  },
+  avatarGuest: {
+    backgroundColor: Colors.backgroundTertiary,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderStyle: "dashed",
   },
   scrollContent: {
     paddingTop: 8,
@@ -421,5 +540,126 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 14,
     fontFamily: "Inter_600SemiBold",
+  },
+
+  filtersOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: "rgba(0,0,0,0.45)",
+  },
+  filtersSheet: {
+    backgroundColor: Colors.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: "85%",
+    paddingBottom: 32,
+  },
+  filtersHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: Colors.border,
+    alignSelf: "center",
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  filtersHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.borderLight,
+  },
+  filtersTitle: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+    color: Colors.text,
+  },
+  filtersBody: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    gap: 12,
+  },
+  filterSectionLabel: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  filterChipGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  filterChipRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  filterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    backgroundColor: Colors.background,
+  },
+  filterChipFlex: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  filterChipActive: {
+    borderColor: Colors.primary,
+    backgroundColor: "#FFF0F2",
+  },
+  filterChipText: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    color: Colors.textSecondary,
+    textAlign: "center",
+  },
+  filterChipTextActive: {
+    color: Colors.primary,
+    fontFamily: "Inter_600SemiBold",
+  },
+  filtersActions: {
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: Colors.borderLight,
+  },
+  filtersReset: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    alignItems: "center",
+  },
+  filtersResetText: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+    color: Colors.textSecondary,
+  },
+  filtersApply: {
+    flex: 2,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+  },
+  filtersApplyText: {
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+    color: "#FFFFFF",
   },
 });
